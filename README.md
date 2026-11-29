@@ -20,7 +20,7 @@ A Telegram agent for Fantasy Adda customer support, running on a **personal Tele
    silent in that case: no acknowledgements, reminders, status updates or follow-ups, whatever the
    customer writes or sends. The human team handles everything from there.
 2. **One solved note per confirmed payment.** When an export bot sends `✅ PAYMENT CONFIRMED`
-   (the team's `@Chatexportfa_bot` and `@Addanative_bot` are built in; `EXPORT_BOT_ID` adds more by id
+   (the team's `@Chatexportfa_bot`, `@Addanative_bot` and bot id `9203270644` are built in; `EXPORT_BOT_ID` adds more by id
    or @username; a bot the account has no chat with yet is sent `/start` at startup, and `/status`
    lists the bots in use)
    naming a `User ID`, exactly that customer is told once, in their language, by their Telegram

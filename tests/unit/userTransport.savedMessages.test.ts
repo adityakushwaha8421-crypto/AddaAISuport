@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { KNOWN_EXPORT_BOTS } from '../../src/config/env.js';
 import { silentLogger } from '../../src/observability/logger.js';
 import { MemorySessionStore } from '../../src/telegram/user/sessionStore.js';
 import { parseExportBots, UserTransport } from '../../src/telegram/user/userTransport.js';
@@ -104,6 +105,17 @@ describe('export bot chat routing', () => {
     expect(onExportMessage.mock.calls).toEqual([[{ chatId: '8869616760', messageId: 5, text: '📤 SENT TO BETIX\nUser ID: 6245942019', replyToMessageId: undefined, edited: true }]]);
     expect(onMessage).not.toHaveBeenCalled();
     expect(onOwnOutgoing).not.toHaveBeenCalled();
+  });
+
+  it('the built-in list holds the team\'s bots, among them bot id 9203270644: its messages are export messages with no .env entry', async () => {
+    expect(KNOWN_EXPORT_BOTS).toContain('9203270644');
+    const t = new UserTransport({ apiId: 1, apiHash: 'x', sessions: new MemorySessionStore(), log: silentLogger, ownSendGraceMs: 1, exportBots: parseExportBots(undefined, KNOWN_EXPORT_BOTS) });
+    (t as unknown as { selfId: string }).selfId = '8412466614';
+    const onExportMessage = vi.fn(async () => undefined);
+    const onMessage = vi.fn(async () => undefined);
+    await (t as unknown as { onEvent(ev: unknown, handlers: unknown): Promise<void> }).onEvent(event('9203270644', 1, '✅ PAYMENT CONFIRMED\nUser ID: 6135570708', false), { onExportMessage, onMessage });
+    expect(onExportMessage).toHaveBeenCalledWith({ chatId: '9203270644', messageId: 1, text: '✅ PAYMENT CONFIRMED\nUser ID: 6135570708', replyToMessageId: undefined });
+    expect(onMessage).not.toHaveBeenCalled();
   });
 
   it('EXPORT_BOT_ID takes ids and @usernames, comma-separated, with or without the @', () => {

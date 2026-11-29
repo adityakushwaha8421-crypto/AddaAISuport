@@ -159,4 +159,4 @@ export function secretValues(env: Env): string[] {
 }
 
 /** The team's own export bots: always recognised, no .env change needed when the team adds one here. EXPORT_BOT_ID adds more. */
-export const KNOWN_EXPORT_BOTS = ['@Chatexportfa_bot', '@Addanative_bot'] as const;
+export const KNOWN_EXPORT_BOTS = ['@Chatexportfa_bot', '@Addanative_bot', '9203270644'] as const;
