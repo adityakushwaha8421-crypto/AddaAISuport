@@ -2,6 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { hostname, networkInterfaces, userInfo } from 'node:os';
 import dotenv from 'dotenv';
 import { assemble, type App } from './app.js';
 import { REPLIES } from './control/adminCommands.js';
@@ -18,6 +19,18 @@ import { scrubber } from './security/scrubber.js';
 import { createStore } from './storage/index.js';
 import { sessionStoreFromEnv } from './telegram/user/sessionStore.js';
 import { parseAllowedUsers, parseExportBots, UserTransport } from './telegram/user/userTransport.js';
+
+/** Where this process runs, for /status: machine name, its network addresses, the user and the project folder. No secrets. */
+function describeHost(): string {
+  const addresses = Object.values(networkInterfaces()).flatMap((list) => list ?? []).filter((a) => a.family === 'IPv4' && !a.internal).map((a) => a.address);
+  let user = 'unknown';
+  try {
+    user = userInfo().username;
+  } catch {
+    /* no passwd entry (some containers) */
+  }
+  return `${hostname()}${addresses.length ? ` (${[...new Set(addresses)].slice(0, 3).join(', ')})` : ''} · ${user}@${process.platform} · ${process.cwd()} · pid ${process.pid}`;
+}
 
 function createTransport(env: Env, log: Logger): UserTransport {
   return new UserTransport({
@@ -95,6 +108,7 @@ async function boot(ctx: BootContext, rootLog: Logger): Promise<Booted> {
         ? { support: env.SUPPORT_FOLDER, match: env.MATCH_ISSUES_FOLDER, deposit: env.DEPOSIT_FOLDER ?? env.SUPPORT_FOLDER, withdrawal: env.WITHDRAWAL_FOLDER ?? env.SUPPORT_FOLDER }
         : undefined,
       version,
+      hostInfo: describeHost(),
       transportStats: () => ({ reconnects: transport.reconnectCount, lastUpdateAt: transport.lastUpdateAt, exportBots: transport.resolvedExportBots }),
     },
   );

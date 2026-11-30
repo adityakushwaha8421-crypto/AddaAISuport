@@ -40,6 +40,8 @@ export interface AppConfig {
   chatFolders?: FolderTitles;
   /** Shown by /status. */
   version?: string;
+  /** Where this process runs (machine name, addresses, user, folder), shown by /status so the owner can find the host. */
+  hostInfo?: string;
   transportStats?: () => { reconnects: number; lastUpdateAt: Date; exportBots?: string[] };
 }
 
@@ -129,6 +131,7 @@ export function assemble(c: AppComponents, cfg: AppConfig = {}): App {
     const lines = [
       on ? REPLIES.on : REPLIES.off,
       `Code: ${cfg.version ?? 'unknown'} · up ${up >= 60 ? `${Math.floor(up / 60)}h ${up % 60}m` : `${up}m`}`,
+      ...(cfg.hostInfo ? [`Host: ${cfg.hostInfo}`] : []),
       `Sent since start: ${requestsSent} evidence request${requestsSent === 1 ? '' : 's'}, ${notesSent} export-bot note${notesSent === 1 ? '' : 's'}, ${greetingsSent} greeting${greetingsSent === 1 ? '' : 's'}`,
     ];
     if (stats) lines.push(`Telegram: last update ${Math.round((now().getTime() - stats.lastUpdateAt.getTime()) / 1000)}s ago · stream taken over ${stats.reconnects}× since start${stats.reconnects >= 3 ? ' ⚠️ another connection is using this session' : ''}`);

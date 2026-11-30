@@ -159,7 +159,7 @@ describe('/status and old-bot detection', () => {
   it('/status reports ON/OFF, version, what was sent, and any old-bot replies seen in customer chats', async () => {
     const store = new MemoryStore();
     const t = new FakeTransport();
-    const app = assemble({ store, transport: t, log: silentLogger, clock: () => now }, { adminIds: [ADMIN], supportChatId: SUPPORT, exportChatId: EXPORT_BOT, version: 'abc1234', transportStats: () => ({ reconnects: 5, lastUpdateAt: new Date(now.getTime() - 12_000) }) });
+    const app = assemble({ store, transport: t, log: silentLogger, clock: () => now }, { adminIds: [ADMIN], supportChatId: SUPPORT, exportChatId: EXPORT_BOT, version: 'abc1234', hostInfo: 'srv1 (203.0.113.7) · root@linux · /opt/fa-support · pid 4242', transportStats: () => ({ reconnects: 5, lastUpdateAt: new Date(now.getTime() - 12_000) }) });
     await app.onMessage(t.inbound('6135570708', 'deposit nahi hua', [], now));
     // The account sends something this process did not: a human's short line, then the OLD bot's wording.
     await app.onOwnOutgoing({ chatId: '6135570708', messageId: 50, text: 'dekh raha hoon' });
@@ -172,6 +172,7 @@ describe('/status and old-bot detection', () => {
     expect(reply.chatId).toBe(ADMIN);
     expect(reply.text).toMatch(/✅ Bot is ON/);
     expect(reply.text).toMatch(/Code: abc1234/);
+    expect(reply.text).toContain('Host: srv1 (203.0.113.7) · root@linux · /opt/fa-support · pid 4242'); // where it is hosted
     expect(reply.text).toMatch(/1 evidence request, 0 export-bot notes, 0 greetings/);
     expect(reply.text).toMatch(/stream taken over 5× since start ⚠️ another connection is using this session/);
     expect(reply.text).toMatch(/OLD bot wording seen 2× in the last 24h/);
