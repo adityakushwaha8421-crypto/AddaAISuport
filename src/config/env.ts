@@ -55,7 +55,7 @@ const envSchema = z.object({
   /** Further export bot(s) beside KNOWN_EXPORT_BOTS whose PAYMENT CONFIRMED / WITHDRAWAL REVERSED messages are acted on: Telegram user ids or @usernames, comma-separated. */
   EXPORT_BOT_ID: optionalString,
   /**
-   * The official instant-support bot the greeting links to, and the start parameter of that link
+   * The official instant-support bot a deposit request links to, and the start parameter of that link
    * (https://t.me/<bot>?start=<start>). Defaults live in config/instantSupport.ts; an empty line
    * means the default. Checked here, so the link can only ever be a plain t.me address.
    */

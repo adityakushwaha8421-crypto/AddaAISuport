@@ -1,5 +1,5 @@
 /**
- * The official instant-support bot customers are pointed to from the greeting. This is the one place
+ * The official instant-support bot customers are pointed to with a deposit request. This is the one place
  * its username and deep link are defined; `.env` may override both (INSTANT_SUPPORT_BOT,
  * INSTANT_SUPPORT_START — see config/env.ts). Nothing else in the code spells them out.
  */

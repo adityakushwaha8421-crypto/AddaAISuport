@@ -6,15 +6,15 @@ import { assemble, type App } from '../../src/app.js';
 import { REPLIES } from '../../src/control/adminCommands.js';
 import { silentLogger } from '../../src/observability/logger.js';
 import { instantSupportUrl } from '../../src/config/instantSupport.js';
-import { greetingMessage, requestText, solvedText, type Language, requestMessage } from '../../src/response/requests.js';
+import { greetingText, requestText, solvedText, type Language, requestMessage } from '../../src/response/requests.js';
 import { MemoryStore } from '../../src/storage/memory.js';
 import { ADMIN, EXPORT_BOT, FakeTransport, NOW, SUPPORT, customerSends, pdf, photo } from '../helpers/fakeTransport.js';
 
 /** What is sent for a deposit case: the details request with the instant-support link under it, as Telegram HTML. */
 const depositRequest = (lang: Language) => requestMessage('deposit', lang, instantSupportUrl()).html;
 
-/** What is sent for a greeting: the one combined message (greeting + instant-support link), as Telegram HTML. */
-const greeting = (lang: Language) => greetingMessage(lang, instantSupportUrl()).html;
+/** What is sent for a greeting: the greeting and nothing else (no bot link). */
+const greeting = (lang: Language) => greetingText(lang);
 
 /**
  * The complete flow, end to end, through the real app wiring over a fake Telegram:

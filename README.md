@@ -91,22 +91,9 @@ A Telegram agent for Fantasy Adda customer support, running on a **personal Tele
    after a solved case, or after an unanswered message gets nothing. A greeting with anything else
    in it ("hi deposit nahi hua") is not a greeting: it is classified like any other message.
 
-   The greeting is **one message**: the greeting itself and, inside it, where deposit / withdrawal
-   issues get instant help — the official support bot, as a text link. Only the link's label is
-   blue and tappable; the address is hidden and the bot's username is not shown:
-
-   > Namaste sir 🙏 Fantasy Adda support me aapka swagat hai. Apni problem detail me bataiye, hum check karte hain.
-   >
-   > Deposit ya withdrawal issue ko instantly solve karne ke liye hamara official support bot use karein:
-   >
-   > 🤖 [Instant Support Bot Open Karein](https://t.me/FantasyAddainstant_Bot?start=instant_support)
-   >
-   > Agar aap bot ko pehli baar open kar rahe hain, to “Start” dabakar Deposit Issue ya Withdrawal Issue select karein.
-
-   English and Hindi customers get the same message in their language. The bot and its deep link
-   are defined once, in `src/config/instantSupport.ts`; `INSTANT_SUPPORT_BOT` and
-   `INSTANT_SUPPORT_START` in `.env` override them (both are validated, so the link is always a
-   plain `t.me` address). It is sent in HTML parse mode with every other character escaped.
+   The greeting is the greeting only ("Namaste sir 🙏 Fantasy Adda support me aapka swagat hai.
+   Apni problem detail me bataiye, hum check karte hain."): it carries no bot link. The official
+   instant-support bot is offered with a **deposit** request — see "What the request asks for".
 
 Everything else — thanks, match issues, app/login problems, questions, unclear money messages,
 bare photos — is received and stored and gets **no reply**. There is no clarification question and
@@ -125,8 +112,11 @@ Module map and design notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 The **deposit** request also carries, in the same message under the four details, a text link to
 the official instant-support bot ("Instant solution ke liye hamara official support bot bhi use kar
 sakte hain:" then 🤖 *Instant Support Bot Open Karein* as the link — address hidden, username not
-shown; English and Hindi likewise). It is the same bot and link as in the greeting
-(`src/config/instantSupport.ts`). Withdrawal requests and their steps carry no link.
+shown; English and Hindi likewise). The bot and its deep link are defined once, in
+`src/config/instantSupport.ts`; `INSTANT_SUPPORT_BOT` and `INSTANT_SUPPORT_START` in `.env`
+override them (both validated, so the link is always a plain `t.me` address). The message is sent
+in HTML parse mode with every other character escaped. The link is offered **only** here: the
+greeting, withdrawal requests and their steps carry no link.
 
 ## Withdrawals are checked in steps
 

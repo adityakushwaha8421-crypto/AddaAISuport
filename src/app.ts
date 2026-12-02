@@ -38,7 +38,7 @@ export interface AppConfig {
   humanReplyFolders?: string[];
   /** Folders a customer chat is filed into by what it is about (SUPPORT_FOLDER, MATCH_ISSUES_FOLDER, DEPOSIT_FOLDER, WITHDRAWAL_FOLDER); unset = no filing. */
   chatFolders?: FolderTitles;
-  /** Deep link of the official instant-support bot named in the greeting (INSTANT_SUPPORT_BOT / INSTANT_SUPPORT_START). Unset: the built-in default. */
+  /** Deep link of the official instant-support bot offered with a deposit request (INSTANT_SUPPORT_BOT / INSTANT_SUPPORT_START). Unset: the built-in default. */
   instantSupportUrl?: string;
   /** Shown by /status. */
   version?: string;
