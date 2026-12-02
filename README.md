@@ -122,6 +122,12 @@ Module map and design notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Deposit | 📱 Registered Number (10-digit) · 🖼️ Payment Screenshot (clear) · 📄 Bank Statement PDF of the account paid from · 🎥 Payment Screen Recording/video — each as a titled line with a one-sentence ask |
 | Withdrawal | Step 1: 🧾 Withdrawal ID **or** a screenshot of the withdrawal history. Step 2 depends on what that shows — see below. |
 
+The **deposit** request also carries, in the same message under the four details, a text link to
+the official instant-support bot ("Instant solution ke liye hamara official support bot bhi use kar
+sakte hain:" then 🤖 *Instant Support Bot Open Karein* as the link — address hidden, username not
+shown; English and Hindi likewise). It is the same bot and link as in the greeting
+(`src/config/instantSupport.ts`). Withdrawal requests and their steps carry no link.
+
 ## Withdrawals are checked in steps
 
 1. The first message of a withdrawal case asks only for the **Withdrawal ID or a screenshot of the

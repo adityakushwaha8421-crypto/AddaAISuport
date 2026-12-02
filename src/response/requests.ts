@@ -5,6 +5,26 @@ export type Language = 'hinglish' | 'english' | 'hindi';
 
 const pick = (lang: Language, hinglish: string, english: string, hindi: string) => (lang === 'english' ? english : lang === 'hindi' ? hindi : hinglish);
 
+/** One message in two forms: what the customer reads, and the Telegram HTML that is sent. */
+export interface FormattedMessage {
+  /** The visible text, exactly as the customer reads it (kept in the transcript). No address, no markup. */
+  text: string;
+  /** The same message for HTML parse mode: every part escaped, the link label the only markup. */
+  html: string;
+}
+
+/** A line of a message: plain text, or the one text link to the official instant-support bot. */
+type Part = string | { supportLink: string };
+
+/** The link's label: the only thing the customer sees of it (the address is hidden, the bot's username not shown). */
+const supportLinkLabel = (lang: Language) => pick(lang, 'Instant Support Bot Open Karein', 'Open Instant Support Bot', 'इंस्टेंट सपोर्ट बॉट खोलें');
+
+/** `text` and `html` come from the same parts, so they cannot drift apart. */
+const render = (parts: Part[], supportUrl: string): FormattedMessage => ({
+  text: parts.map((p) => (typeof p === 'string' ? p : `🤖 ${p.supportLink}`)).join('\n'),
+  html: parts.map((p) => (typeof p === 'string' ? escapeHtml(p) : `🤖 ${link(supportUrl, p.supportLink)}`)).join('\n'),
+});
+
 /** The one evidence request per case: everything the team needs, asked once, one item per line. */
 export function requestText(type: IssueType, lang: Language): string {
   if (type === 'deposit') {
@@ -31,6 +51,32 @@ export function requestText(type: IssueType, lang: Language): string {
     '🧾 ' + pick(lang, 'Withdrawal ID', 'Withdrawal ID', 'विड्रॉल ID'),
     pick(lang, 'Apni Withdrawal ID ya withdrawal history ka screenshot bhej dijiye.', 'Please send your Withdrawal ID or a screenshot of your withdrawal history.', 'अपनी विड्रॉल ID या विड्रॉल हिस्ट्री का स्क्रीनशॉट भेज दीजिए।'),
   ].join('\n');
+}
+
+/**
+ * The evidence request as it is sent. A DEPOSIT request carries, in the same message and under the
+ * details asked for, the text link to the official instant-support bot (`supportUrl`: central
+ * configuration, config/instantSupport.ts). A withdrawal request is the plain request: withdrawals
+ * are checked in steps by the agent itself.
+ */
+export function requestMessage(type: IssueType, lang: Language, supportUrl: string): FormattedMessage {
+  const request = requestText(type, lang);
+  if (type !== 'deposit') return render([request], supportUrl);
+  return render(
+    [
+      request,
+      '',
+      pick(
+        lang,
+        'Instant solution ke liye hamara official support bot bhi use kar sakte hain:',
+        'For an instant solution you can also use our official support bot:',
+        'तुरंत समाधान के लिए आप हमारे official support bot का भी उपयोग कर सकते हैं:',
+      ),
+      '',
+      { supportLink: supportLinkLabel(lang) },
+    ],
+    supportUrl,
+  );
 }
 
 /** The withdrawal shows as Pending: it is on its way; nothing more is needed from the customer. */
@@ -69,13 +115,7 @@ export function greetingText(lang: Language): string {
   );
 }
 
-/** One message in two forms: what the customer reads, and the Telegram HTML that is sent. */
-export interface GreetingMessage {
-  /** The visible text, exactly as the customer reads it (kept in the transcript). No address, no markup. */
-  text: string;
-  /** The same message for HTML parse mode: every part escaped, the link label the only markup. */
-  html: string;
-}
+export type GreetingMessage = FormattedMessage;
 
 /**
  * The whole greeting, ONE message: the greeting itself, then where deposit / withdrawal issues get
@@ -85,9 +125,7 @@ export interface GreetingMessage {
  * link never skips Telegram's own Start step, and nothing here claims it does.
  */
 export function greetingMessage(lang: Language, supportUrl: string): GreetingMessage {
-  const label = pick(lang, 'Instant Support Bot Open Karein', 'Open Instant Support Bot', 'इंस्टेंट सपोर्ट बॉट खोलें');
-  // Each part is plain text, or the one link; `html` and `text` are built from the same parts so they cannot drift.
-  const parts: Array<string | { label: string }> = [
+  const parts: Part[] = [
     greetingText(lang),
     '',
     pick(
@@ -97,7 +135,7 @@ export function greetingMessage(lang: Language, supportUrl: string): GreetingMes
       'Deposit या Withdrawal से जुड़ी समस्या के तुरंत समाधान के लिए हमारे official support bot का उपयोग करें:',
     ),
     '',
-    { label },
+    { supportLink: supportLinkLabel(lang) },
     '',
     pick(
       lang,
@@ -106,10 +144,7 @@ export function greetingMessage(lang: Language, supportUrl: string): GreetingMes
       'अगर आप bot को पहली बार खोल रहे हैं, तो “Start” दबाकर Deposit Issue या Withdrawal Issue चुनें।',
     ),
   ];
-  return {
-    text: parts.map((p) => (typeof p === 'string' ? p : `🤖 ${p.label}`)).join('\n'),
-    html: parts.map((p) => (typeof p === 'string' ? escapeHtml(p) : `🤖 ${link(supportUrl, p.label)}`)).join('\n'),
-  };
+  return render(parts, supportUrl);
 }
 
 export interface SolvedDetails {

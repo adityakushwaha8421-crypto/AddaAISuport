@@ -6,9 +6,12 @@ import { assemble, type App } from '../../src/app.js';
 import { REPLIES } from '../../src/control/adminCommands.js';
 import { silentLogger } from '../../src/observability/logger.js';
 import { instantSupportUrl } from '../../src/config/instantSupport.js';
-import { greetingMessage, requestText, solvedText, type Language } from '../../src/response/requests.js';
+import { greetingMessage, requestText, solvedText, type Language, requestMessage } from '../../src/response/requests.js';
 import { MemoryStore } from '../../src/storage/memory.js';
 import { ADMIN, EXPORT_BOT, FakeTransport, NOW, SUPPORT, customerSends, pdf, photo } from '../helpers/fakeTransport.js';
+
+/** What is sent for a deposit case: the details request with the instant-support link under it, as Telegram HTML. */
+const depositRequest = (lang: Language) => requestMessage('deposit', lang, instantSupportUrl()).html;
 
 /** What is sent for a greeting: the one combined message (greeting + instant-support link), as Telegram HTML. */
 const greeting = (lang: Language) => greetingMessage(lang, instantSupportUrl()).html;
@@ -43,7 +46,7 @@ describe('end to end', () => {
     const say = (text?: string, media = [] as ReturnType<typeof photo>) => app.onMessage(t.inbound(u, text, media, now));
     expect(await say('hi')).toBe('greeted'); // a fresh chat: the one greeting
     expect(await say('bhai maine 500 add kiye the wallet me nahi aaye')).toBe('requested');
-    expect(t.sent.map((s) => s.text)).toEqual([greeting('hinglish'), requestText('deposit', 'hinglish')]);
+    expect(t.sent.map((s) => s.text)).toEqual([greeting('hinglish'), depositRequest('hinglish')]);
     // Everything the customer does next: nothing.
     minutes(1);
     for (const m of ['9810822372', 'ye lo screenshot', 'sir jaldi karo', 'kitna time lagega', 'hello?', 'deposit nahi hua abhi tak', 'withdrawal bhi check karo']) expect(await say(m), m).toBe('already_requested');
@@ -54,7 +57,7 @@ describe('end to end', () => {
     // The team confirms through the export bot.
     minutes(30);
     await app.onExportMessage({ messageId: 1, text: confirmation(u) });
-    expect(t.sent.map((s) => s.text)).toEqual([greeting('hinglish'), requestText('deposit', 'hinglish'), solvedText('hinglish', { name: 'P Kumar', amount: '₹500' })]);
+    expect(t.sent.map((s) => s.text)).toEqual([greeting('hinglish'), depositRequest('hinglish'), solvedText('hinglish', { name: 'P Kumar', amount: '₹500' })]);
     expect(t.sent[2]).toMatchObject({ chatId: u, kind: 'payment_confirmed' });
     // Same confirmation again, a thank-you, a question: nothing.
     await app.onExportMessage({ messageId: 2, text: confirmation(u) });

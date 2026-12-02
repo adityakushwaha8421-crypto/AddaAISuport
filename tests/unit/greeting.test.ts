@@ -3,9 +3,12 @@ import { assemble, type App } from '../../src/app.js';
 import { isGreeting } from '../../src/nlu/greeting.js';
 import { silentLogger } from '../../src/observability/logger.js';
 import { instantSupportUrl } from '../../src/config/instantSupport.js';
-import { greetingMessage, requestText, solvedText, type Language } from '../../src/response/requests.js';
+import { greetingMessage, solvedText, type Language, requestMessage } from '../../src/response/requests.js';
 import { MemoryStore } from '../../src/storage/memory.js';
 import { ADMIN, EXPORT_BOT, FakeTransport, NOW, SUPPORT, customerSends } from '../helpers/fakeTransport.js';
+
+/** What is sent for a deposit case: the details request with the instant-support link under it, as Telegram HTML. */
+const depositRequest = (lang: Language) => requestMessage('deposit', lang, instantSupportUrl()).html;
 
 /** What is sent for a greeting: the one combined message (greeting + instant-support link), as Telegram HTML. */
 const greeting = (lang: Language) => greetingMessage(lang, instantSupportUrl()).html;
@@ -69,7 +72,7 @@ describe('a greeting opening a fresh conversation is answered once', () => {
   it('then the issue comes: the greeting does not stand in the way of the one evidence request', async () => {
     expect(await say('g4', 'hi')).toBe('greeted');
     expect(await say('g4', 'deposit nahi hua wallet me')).toBe('requested');
-    expect(repliesTo('g4')).toEqual([greeting('hinglish'), requestText('deposit', 'hinglish')]);
+    expect(repliesTo('g4')).toEqual([greeting('hinglish'), depositRequest('hinglish')]);
     expect(await say('g4', 'hello?')).toBe('already_requested');
     expect(repliesTo('g4')).toHaveLength(2);
   });
@@ -79,7 +82,7 @@ describe('a greeting inside a case or an ongoing conversation is silent', () => 
   it('an open deposit case: "Hi" / "Hello" get nothing, like everything else in the case', async () => {
     expect(await say('c1', 'paise add nahi hue')).toBe('requested');
     for (const m of ['Hi', 'Hello', 'hlo', 'namaste', 'good morning sir']) expect(await say('c1', m), m).toBe('already_requested');
-    expect(repliesTo('c1')).toEqual([requestText('deposit', 'hinglish')]);
+    expect(repliesTo('c1')).toEqual([depositRequest('hinglish')]);
   });
 
   it('an open withdrawal case, days later, still inside the case window: nothing', async () => {
@@ -93,7 +96,7 @@ describe('a greeting inside a case or an ongoing conversation is silent', () => 
     const u = '6135570733';
     await say(u, 'deposit nahi hua');
     await app.onExportMessage({ messageId: 1, text: `✅ PAYMENT CONFIRMED\n👤 Customer: P Kumar (User ID: ${u})\n💰 Amount: ₹500` });
-    expect(repliesTo(u)).toEqual([requestText('deposit', 'hinglish'), solvedText('hinglish', { name: 'P Kumar', amount: '₹500' })]);
+    expect(repliesTo(u)).toEqual([depositRequest('hinglish'), solvedText('hinglish', { name: 'P Kumar', amount: '₹500' })]);
     advance(60);
     expect(await say(u, 'hi')).toBe('greeting_skipped');
     expect(repliesTo(u)).toHaveLength(2);

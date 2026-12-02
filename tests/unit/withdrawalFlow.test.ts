@@ -6,7 +6,8 @@ import type { MediaRef } from '../../src/domain/messages.js';
 import { normaliseWithdrawalStatus, type WithdrawalLookup } from '../../src/evidence/withdrawalScreenshot.js';
 import { extractWithdrawalIds, sameWithdrawalId } from '../../src/nlu/withdrawalId.js';
 import { silentLogger } from '../../src/observability/logger.js';
-import { requestText, statementRequestText, withdrawalPendingText } from '../../src/response/requests.js';
+import { instantSupportUrl } from '../../src/config/instantSupport.js';
+import { requestMessage, requestText, statementRequestText, withdrawalPendingText } from '../../src/response/requests.js';
 import { MemoryStore } from '../../src/storage/memory.js';
 import { ADMIN, EXPORT_BOT, FakeTransport, NOW, SUPPORT, customerSends } from '../helpers/fakeTransport.js';
 
@@ -165,7 +166,7 @@ describe('step 2 from the screenshot', () => {
     await say('d1', 'deposit nahi hua');
     expect(await sendShot('d1', shot([{ status: 'Pending' }]))).toBe('no_text');
     expect(reads()).toBe(0);
-    expect(repliesTo('d1')).toEqual([requestText('deposit', 'hinglish')]);
+    expect(repliesTo('d1')).toEqual([requestMessage('deposit', 'hinglish', instantSupportUrl()).html]);
   });
 
   it('the step survives a restart: told once, not again', async () => {

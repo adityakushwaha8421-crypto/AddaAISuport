@@ -7,7 +7,8 @@
  * listed here deliberately, so nothing added later can message a customer by accident.
  *
  * Enabled today (`workflows/`):
- *  - `evidence_request`: the ONE request per deposit/withdrawal case (then silence in that case);
+ *  - `evidence_request`: the ONE request per deposit/withdrawal case (then silence in that case); a deposit request
+ *    carries, in the same message, the text link to the official instant-support bot;
  *  - `payment_confirmed`: the one solved note after the export bot's "✅ PAYMENT CONFIRMED … User ID";
  *  - `withdrawal_pending`: the 12–24 hours note when a withdrawal's ID / screenshot shows it as pending;
  *  - `statement_request`: the bank-statement request when a withdrawal shows as successful;

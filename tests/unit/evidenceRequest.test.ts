@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { assemble, type App } from '../../src/app.js';
 import { REPLIES } from '../../src/control/adminCommands.js';
 import { ScriptedLlm } from '../../src/llm/fake.js';
+import { instantSupportUrl } from '../../src/config/instantSupport.js';
 import { silentLogger } from '../../src/observability/logger.js';
-import { requestText, solvedText } from '../../src/response/requests.js';
+import { requestText, solvedText, requestMessage, type Language } from '../../src/response/requests.js';
 import { MemoryStore } from '../../src/storage/memory.js';
 import { ADMIN, EXPORT_BOT, FakeTransport, NOW, SUPPORT, customerSends, pdf, photo } from '../helpers/fakeTransport.js';
+
+/** What is sent for a deposit case: the details request with the instant-support link under it, as Telegram HTML. */
+const depositRequest = (lang: Language) => requestMessage('deposit', lang, instantSupportUrl()).html;
 
 /**
  * The one workflow: deposit or withdrawal is read from the message, the evidence request goes out
@@ -35,7 +39,7 @@ beforeEach(() => build());
 describe('identify the issue, request once, then silence', () => {
   it('deposit: one request, then nothing for anything the customer writes or sends', async () => {
     expect(await say('d1', 'paise add nahi hue wallet me')).toBe('requested');
-    expect(repliesTo('d1')).toEqual([requestText('deposit', 'hinglish')]);
+    expect(repliesTo('d1')).toEqual([depositRequest('hinglish')]);
     for (const m of ['hi', 'hello sir', '9810822372', 'ok', 'kya bhejna hai?', 'kitna time lagega', 'sir jaldi karo', 'deposit abhi tak nahi hua', 'paise add nahi hue', 'thanks']) {
       expect(await say('d1', m), m).toBe('already_requested');
     }
@@ -72,7 +76,7 @@ describe('identify the issue, request once, then silence', () => {
 
   it('answers in the customer\'s language', async () => {
     await say('en', 'I deposited 500 rupees but it is not showing in my wallet');
-    expect(repliesTo('en')[0]).toBe(requestText('deposit', 'english'));
+    expect(repliesTo('en')[0]).toBe(depositRequest('english'));
     await say('hi', 'मेरा विड्रॉल बैंक में नहीं आया');
     expect(repliesTo('hi')[0]).toBe(requestText('withdrawal', 'hindi'));
   });
@@ -172,7 +176,7 @@ describe('PAYMENT CONFIRMED → one solved note', () => {
     await say('6135570708', 'I deposited money but my wallet does not show it');
     await say('6135570709', 'deposit nahi hua');
     await app.onExportMessage({ messageId: 1, text: confirmation('6135570708', '\n\n🧾 Order: ILLUN-178923603882201') });
-    expect(repliesTo('6135570708')).toEqual([requestText('deposit', 'english'), solvedText('english', { name: 'P Kumar', amount: '₹500' })]);
+    expect(repliesTo('6135570708')).toEqual([depositRequest('english'), solvedText('english', { name: 'P Kumar', amount: '₹500' })]);
     expect(repliesTo('6135570709')).toHaveLength(1); // only their own request
     expect(await store.requests.listOpen('6135570708')).toHaveLength(0);
     // Re-sent, re-worded, same order → nothing more.

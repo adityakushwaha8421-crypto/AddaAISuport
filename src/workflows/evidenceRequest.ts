@@ -8,7 +8,7 @@ import { classifyIssue, type IssueCategory, type IssueType } from '../nlu/issueT
 import { detectLanguage } from '../nlu/normalize.js';
 import { extractWithdrawalIds, sameWithdrawalId } from '../nlu/withdrawalId.js';
 import { instantSupportUrl } from '../config/instantSupport.js';
-import { greetingMessage, requestText, statementRequestText, withdrawalPendingText, type Language } from '../response/requests.js';
+import { greetingMessage, requestMessage, statementRequestText, withdrawalPendingText, type Language } from '../response/requests.js';
 import { escapeHtml } from '../response/html.js';
 import type { EvidenceRequest, RequestStage, Store, UserRecord } from '../storage/types.js';
 import type { OutgoingRef, ReadStateApi, Transport } from '../telegram/transport.js';
@@ -54,7 +54,7 @@ export interface EvidenceRequestOptions {
   media?: Pick<Transport, 'downloadMedia'>;
   /** The team's panel, for a withdrawal id sent without a screenshot. Unset: an id alone is left to the team. */
   lookup?: WithdrawalLookup;
-  /** The official instant-support bot's deep link, shown in the greeting as a text link. Unset: the default in config/instantSupport.ts. */
+  /** The official instant-support bot's deep link, shown as a text link in the greeting and under the deposit request. Unset: the default in config/instantSupport.ts. */
   instantSupportUrl?: string;
   /** Told what each classified message is about (the team's folders); never affects what is sent. */
   onClassified?: (ev: { chatId: string; userId: string; category: IssueCategory }) => Promise<void>;
@@ -154,11 +154,14 @@ export class EvidenceRequestWorkflow {
     // the first message of the case is the next step itself, not a request for what was just sent.
     const shown = verdict.type === 'withdrawal' ? await this.withdrawalStatusOf(msg, body, clog) : undefined;
     const step = shown ? this.stepFor(shown.status, language) : undefined;
-    const first = step ?? { text: requestText(verdict.type, language), kind: 'evidence_request', stage: verdict.type === 'withdrawal' ? ('awaiting_evidence' as const) : undefined, outcome: 'requested' as const };
+    // The request is one message. A deposit request carries the link to the official instant-support bot under the details asked for.
+    const first = step
+      ? { ...step, html: escapeHtml(step.text) }
+      : { ...requestMessage(verdict.type, language, this.o.instantSupportUrl ?? instantSupportUrl()), kind: 'evidence_request', stage: verdict.type === 'withdrawal' ? ('awaiting_evidence' as const) : undefined, outcome: 'requested' as const };
     const request = await store.requests.create({ chatId: msg.chatId, userId: msg.userId, issueType: verdict.type, language, createdAt: now, stage: first.stage });
     const text = first.text;
     try {
-      const sent = await this.o.transport.sendText(msg.chatId, escapeHtml(text), { html: true, kind: first.kind, replyToMessageId: msg.messageId });
+      const sent = await this.o.transport.sendText(msg.chatId, first.html, { html: true, kind: first.kind, replyToMessageId: msg.messageId });
       await store.requests.markSent(request.id, sent.messageId);
       await store.messages.insert({ chatId: msg.chatId, userId: msg.userId, telegramMessageId: sent.messageId, direction: 'out', text, media: [], replyToMessageId: msg.messageId, meta: { kind: first.kind }, createdAt: now });
       clog.info({ issue: verdict.type, source: verdict.source, language, kind: first.kind, shown: shown?.status, via: shown?.via }, step ? 'withdrawal case opened with its evidence: next step sent' : 'evidence request sent (the one message of this case)');
