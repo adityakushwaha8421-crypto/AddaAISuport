@@ -38,6 +38,8 @@ export interface AppConfig {
   humanReplyFolders?: string[];
   /** Folders a customer chat is filed into by what it is about (SUPPORT_FOLDER, MATCH_ISSUES_FOLDER, DEPOSIT_FOLDER, WITHDRAWAL_FOLDER); unset = no filing. */
   chatFolders?: FolderTitles;
+  /** Deep link of the official instant-support bot named in the greeting (INSTANT_SUPPORT_BOT / INSTANT_SUPPORT_START). Unset: the built-in default. */
+  instantSupportUrl?: string;
   /** Shown by /status. */
   version?: string;
   /** Where this process runs (machine name, addresses, user, folder), shown by /status so the owner can find the host. */
@@ -109,7 +111,7 @@ export function assemble(c: AppComponents, cfg: AppConfig = {}): App {
   const requests = new EvidenceRequestWorkflow({
     store: c.store, transport, botSwitch, llm: c.llm, readState: c.readState, log: c.log.child({ mod: 'evidence-request' }), clock: c.clock,
     staleSeconds: cfg.staleSeconds, reopenHours: cfg.reopenHours, takeoverHours: cfg.takeoverHours,
-    media: c.transport, lookup: c.withdrawalLookup,
+    media: c.transport, lookup: c.withdrawalLookup, instantSupportUrl: cfg.instantSupportUrl,
     onClassified: async (ev) => void (await filing.file(ev.chatId, ev.category)),
   });
   const confirmations = new PaymentConfirmedWorkflow({ store: c.store, transport, directory: c.transport, botSwitch, log: c.log.child({ mod: 'payment-confirmed' }), clock: c.clock, reopenHours: cfg.reopenHours });

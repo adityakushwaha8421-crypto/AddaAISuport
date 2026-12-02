@@ -2,9 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { assemble, type App } from '../../src/app.js';
 import { isGreeting } from '../../src/nlu/greeting.js';
 import { silentLogger } from '../../src/observability/logger.js';
-import { greetingText, requestText, solvedText } from '../../src/response/requests.js';
+import { instantSupportUrl } from '../../src/config/instantSupport.js';
+import { greetingMessage, requestText, solvedText, type Language } from '../../src/response/requests.js';
 import { MemoryStore } from '../../src/storage/memory.js';
 import { ADMIN, EXPORT_BOT, FakeTransport, NOW, SUPPORT, customerSends } from '../helpers/fakeTransport.js';
+
+/** What is sent for a greeting: the one combined message (greeting + instant-support link), as Telegram HTML. */
+const greeting = (lang: Language) => greetingMessage(lang, instantSupportUrl()).html;
 
 /**
  * A bare "Hi" / "Hello" / "Hlo" is answered with one greeting — ONLY when it opens a fresh
@@ -45,7 +49,7 @@ describe('what counts as a greeting', () => {
 describe('a greeting opening a fresh conversation is answered once', () => {
   it('"Hi" from a new customer: one greeting, in their language; a second "hello" gets nothing', async () => {
     expect(await say('g1', 'Hi')).toBe('greeted');
-    expect(repliesTo('g1')).toEqual([greetingText('hinglish')]);
+    expect(repliesTo('g1')).toEqual([greeting('hinglish')]);
     expect(t.sent[0]).toMatchObject({ chatId: 'g1', kind: 'greeting', replyTo: 1 });
     expect(await say('g1', 'hello')).toBe('greeting_skipped');
     expect(await say('g1', 'hlo sir')).toBe('greeting_skipped');
@@ -57,15 +61,15 @@ describe('a greeting opening a fresh conversation is answered once', () => {
 
   it('Hindi and English greetings are answered in kind', async () => {
     expect(await say('g2', 'नमस्ते')).toBe('greeted');
-    expect(repliesTo('g2')).toEqual([greetingText('hindi')]);
+    expect(repliesTo('g2')).toEqual([greeting('hindi')]);
     expect(await say('g3', 'Hello')).toBe('greeted');
-    expect(repliesTo('g3')).toEqual([greetingText('hinglish')]); // no language signal in "Hello": the default
+    expect(repliesTo('g3')).toEqual([greeting('hinglish')]); // no language signal in "Hello": the default
   });
 
   it('then the issue comes: the greeting does not stand in the way of the one evidence request', async () => {
     expect(await say('g4', 'hi')).toBe('greeted');
     expect(await say('g4', 'deposit nahi hua wallet me')).toBe('requested');
-    expect(repliesTo('g4')).toEqual([greetingText('hinglish'), requestText('deposit', 'hinglish')]);
+    expect(repliesTo('g4')).toEqual([greeting('hinglish'), requestText('deposit', 'hinglish')]);
     expect(await say('g4', 'hello?')).toBe('already_requested');
     expect(repliesTo('g4')).toHaveLength(2);
   });

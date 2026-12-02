@@ -1,4 +1,5 @@
 import type { IssueType } from '../nlu/issueType.js';
+import { escapeHtml, link } from './html.js';
 
 export type Language = 'hinglish' | 'english' | 'hindi';
 
@@ -66,6 +67,49 @@ export function greetingText(lang: Language): string {
     'Hello sir 🙏 Welcome to Fantasy Adda support. Please describe your problem in detail and we will check it.',
     'नमस्ते सर 🙏 फैंटेसी अड्डा सपोर्ट में आपका स्वागत है। अपनी समस्या विस्तार से बताइए, हम चेक करते हैं।',
   );
+}
+
+/** One message in two forms: what the customer reads, and the Telegram HTML that is sent. */
+export interface GreetingMessage {
+  /** The visible text, exactly as the customer reads it (kept in the transcript). No address, no markup. */
+  text: string;
+  /** The same message for HTML parse mode: every part escaped, the link label the only markup. */
+  html: string;
+}
+
+/**
+ * The whole greeting, ONE message: the greeting itself, then where deposit / withdrawal issues get
+ * instant help — the official support bot, as a text link (the label is tappable, the address
+ * hidden, the bot's username not shown). `supportUrl` comes from the central configuration
+ * (config/instantSupport.ts). The wording says the customer taps "Start" on first use: opening the
+ * link never skips Telegram's own Start step, and nothing here claims it does.
+ */
+export function greetingMessage(lang: Language, supportUrl: string): GreetingMessage {
+  const label = pick(lang, 'Instant Support Bot Open Karein', 'Open Instant Support Bot', 'इंस्टेंट सपोर्ट बॉट खोलें');
+  // Each part is plain text, or the one link; `html` and `text` are built from the same parts so they cannot drift.
+  const parts: Array<string | { label: string }> = [
+    greetingText(lang),
+    '',
+    pick(
+      lang,
+      'Deposit ya withdrawal issue ko instantly solve karne ke liye hamara official support bot use karein:',
+      'For instant assistance with a deposit or withdrawal issue, please use our official support bot:',
+      'Deposit या Withdrawal से जुड़ी समस्या के तुरंत समाधान के लिए हमारे official support bot का उपयोग करें:',
+    ),
+    '',
+    { label },
+    '',
+    pick(
+      lang,
+      'Agar aap bot ko pehli baar open kar rahe hain, to “Start” dabakar Deposit Issue ya Withdrawal Issue select karein.',
+      'If you are opening the bot for the first time, tap “Start” and select Deposit Issue or Withdrawal Issue.',
+      'अगर आप bot को पहली बार खोल रहे हैं, तो “Start” दबाकर Deposit Issue या Withdrawal Issue चुनें।',
+    ),
+  ];
+  return {
+    text: parts.map((p) => (typeof p === 'string' ? p : `🤖 ${p.label}`)).join('\n'),
+    html: parts.map((p) => (typeof p === 'string' ? escapeHtml(p) : `🤖 ${link(supportUrl, p.label)}`)).join('\n'),
+  };
 }
 
 export interface SolvedDetails {

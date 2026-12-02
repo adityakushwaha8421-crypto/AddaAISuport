@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BOT_USERNAME, INSTANT_SUPPORT, START_PARAMETER } from './instantSupport.js';
 
 const bool = (def: boolean) =>
   z
@@ -53,6 +54,13 @@ const envSchema = z.object({
   SUPPORT_GROUP_CHAT_ID: optionalString,
   /** Further export bot(s) beside KNOWN_EXPORT_BOTS whose PAYMENT CONFIRMED / WITHDRAWAL REVERSED messages are acted on: Telegram user ids or @usernames, comma-separated. */
   EXPORT_BOT_ID: optionalString,
+  /**
+   * The official instant-support bot the greeting links to, and the start parameter of that link
+   * (https://t.me/<bot>?start=<start>). Defaults live in config/instantSupport.ts; an empty line
+   * means the default. Checked here, so the link can only ever be a plain t.me address.
+   */
+  INSTANT_SUPPORT_BOT: z.string().optional().transform((v) => v?.trim() || INSTANT_SUPPORT.username).pipe(z.string().regex(BOT_USERNAME, 'must be a Telegram bot username')),
+  INSTANT_SUPPORT_START: z.string().optional().transform((v) => v?.trim() || INSTANT_SUPPORT.start).pipe(z.string().regex(START_PARAMETER, 'may only hold letters, digits, _ and -')),
   /** Outbound Telegram messages per second (account-wide) and per chat. */
   TELEGRAM_SEND_RATE: z.coerce.number().positive().default(20),
   TELEGRAM_CHAT_SEND_RATE: z.coerce.number().positive().default(1),

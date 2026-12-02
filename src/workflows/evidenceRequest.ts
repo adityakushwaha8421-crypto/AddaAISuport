@@ -7,7 +7,8 @@ import { isGreeting } from '../nlu/greeting.js';
 import { classifyIssue, type IssueCategory, type IssueType } from '../nlu/issueType.js';
 import { detectLanguage } from '../nlu/normalize.js';
 import { extractWithdrawalIds, sameWithdrawalId } from '../nlu/withdrawalId.js';
-import { greetingText, requestText, statementRequestText, withdrawalPendingText, type Language } from '../response/requests.js';
+import { instantSupportUrl } from '../config/instantSupport.js';
+import { greetingMessage, requestText, statementRequestText, withdrawalPendingText, type Language } from '../response/requests.js';
 import { escapeHtml } from '../response/html.js';
 import type { EvidenceRequest, RequestStage, Store, UserRecord } from '../storage/types.js';
 import type { OutgoingRef, ReadStateApi, Transport } from '../telegram/transport.js';
@@ -53,6 +54,8 @@ export interface EvidenceRequestOptions {
   media?: Pick<Transport, 'downloadMedia'>;
   /** The team's panel, for a withdrawal id sent without a screenshot. Unset: an id alone is left to the team. */
   lookup?: WithdrawalLookup;
+  /** The official instant-support bot's deep link, shown in the greeting as a text link. Unset: the default in config/instantSupport.ts. */
+  instantSupportUrl?: string;
   /** Told what each classified message is about (the team's folders); never affects what is sent. */
   onClassified?: (ev: { chatId: string; userId: string; category: IssueCategory }) => Promise<void>;
 }
@@ -260,9 +263,10 @@ export class EvidenceRequestWorkflow {
     }
     if (await this.seenByHuman(msg.chatId, msg.messageId, log)) return 'seen_by_human';
     if (!(await this.o.botSwitch.isOnNow())) return 'bot_off';
-    const text = greetingText(language);
+    // One message: the greeting and, inside it, the link to the official instant-support bot.
+    const { text, html } = greetingMessage(language, this.o.instantSupportUrl ?? instantSupportUrl());
     try {
-      const sent = await this.o.transport.sendText(msg.chatId, escapeHtml(text), { html: true, kind: 'greeting', replyToMessageId: msg.messageId });
+      const sent = await this.o.transport.sendText(msg.chatId, html, { html: true, kind: 'greeting', replyToMessageId: msg.messageId });
       await store.users.setGreetedAt(msg.userId, now);
       await store.messages.insert({ chatId: msg.chatId, userId: msg.userId, telegramMessageId: sent.messageId, direction: 'out', text, media: [], replyToMessageId: msg.messageId, meta: { kind: 'greeting' }, createdAt: now });
       log.info({ language }, 'greeting sent (a fresh conversation, no case)');

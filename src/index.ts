@@ -9,6 +9,7 @@ import { REPLIES } from './control/adminCommands.js';
 import { Supervisor, type Booted, type BootContext } from './control/supervisor.js';
 import { updateFromGit } from './control/updater.js';
 import { loadEnv, secretValues, type Env, KNOWN_EXPORT_BOTS } from './config/env.js';
+import { instantSupportUrl } from './config/instantSupport.js';
 import { DisabledLlm, type LlmClient } from './llm/client.js';
 import { OpenAiLlm } from './llm/openai.js';
 import { startHealthServer, type HealthChecks } from './observability/health.js';
@@ -100,6 +101,7 @@ async function boot(ctx: BootContext, rootLog: Logger): Promise<Booted> {
       staleSeconds: env.STALE_MESSAGE_SECONDS,
       reopenHours: env.CASE_REOPEN_HOURS,
       takeoverHours: env.HUMAN_TAKEOVER_HOURS,
+      instantSupportUrl: instantSupportUrl({ username: env.INSTANT_SUPPORT_BOT, start: env.INSTANT_SUPPORT_START }),
       // A human's reply empties the chat out of every folder the team uses — whether or not the agent files chats itself.
       humanReplyFolders: env.HUMAN_REPLY_FOLDERS.trim()
         ? env.HUMAN_REPLY_FOLDERS.split(',').map((s) => s.trim()).filter(Boolean)
